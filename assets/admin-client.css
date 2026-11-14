@@ -1,0 +1,331 @@
+/**
+ * Single-client management screen.
+ *
+ * Leans on wp-admin's palette and shapes — cards echo the postbox, switches are
+ * real checkboxes skinned as toggles (semantics intact), and spacing/colour come
+ * from custom properties so there are no scattered magic values.
+ */
+
+.hvh-client {
+	/* Shared --hvh-* tokens come from admin-base.css; these two are local to
+	   the switch on this page. */
+	--hvh-on: #00a32a;
+	--hvh-off: #c3c4c7;
+
+	max-width: 920px;
+}
+
+.hvh-client__intro {
+	max-width: 70ch;
+	color: var(--hvh-text-soft);
+	margin: 0 0 var(--hvh-gap);
+}
+
+/* Client name field (tied to the main form via form="hvh-client-form"). */
+.hvh-rename {
+	margin: 0 0 var(--hvh-gap);
+}
+
+.hvh-rename label {
+	display: inline-block;
+	margin-bottom: 4px;
+}
+
+/* Cards ------------------------------------------------------------------- */
+
+/* Panels use core's .postbox chrome (bg/border/shadow/header divider). Core only
+   pads postbox headers/insides when they sit inside #poststuff or
+   #dashboard-widgets (see edit.css / dashboard.css); these static panels aren't
+   in a metabox container, so restore the header/inside padding and stacked
+   spacing ourselves, mirroring core's editor postbox values. */
+.hvh-client .postbox {
+	margin-bottom: var(--hvh-gap);
+}
+
+/* .hvh-client .postbox-header .hndle {
+	padding: 8px 12px;
+} */
+
+.hvh-client .postbox .inside {
+	margin: 0;
+	padding: 12px;
+}
+
+/* Access card ------------------------------------------------------------- */
+
+.hvh-access {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.hvh-access__key {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+/* Fingerprint + Regenerate sit together as one unit. */
+.hvh-access__keyrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.hvh-access__fingerprint {
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: 40px;
+	background: var(--hvh-bg-soft);
+	border: 1px solid var(--hvh-border-soft);
+	border-radius: 4px;
+	padding: 0 10px;
+	letter-spacing: 1px;
+}
+
+.hvh-access__reveal-notice {
+	margin: 0;
+	max-width: 480px;
+}
+
+.hvh-access__reveal-notice p {
+	margin: 0;
+}
+
+.hvh-access__reveal-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	max-width: 480px;
+}
+
+.hvh-access__key-input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.hvh-key-toggle,
+.hvh-key-copy {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* The reveal toggle uses core's .wp-hide-pw, which sizes its own dashicon. */
+
+.hvh-key-copied {
+	flex: 0 0 auto;
+	color: var(--hvh-primary);
+	font-size: 12px;
+}
+
+.hvh-access__regen {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* Match the fingerprint field height so the two read as one unit. */
+.hvh-access__regen .button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+}
+
+.hvh-access__regen-hint {
+	flex-basis: 100%;
+}
+
+/* Domains sit below the key, separated by a divider. */
+.hvh-access__domains {
+	border-top: 1px solid var(--hvh-border-soft);
+	padding-top: 12px;
+}
+
+.hvh-access__domains-label {
+	margin: 0 0 8px;
+	font-weight: 600;
+}
+
+.hvh-access__domains-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+/* Domain chips read as hostnames — a bordered, monospace box, distinct from the
+   solid provider badge pill. */
+.hvh-access__domain-chip {
+	display: inline-flex;
+	align-items: center;
+	font-family: Consolas, Monaco, "Andale Mono", monospace;
+	font-size: 12px;
+	color: var(--hvh-text);
+	background: var(--hvh-bg-soft);
+	border: 1px solid var(--hvh-border-soft);
+	border-radius: 4px;
+	padding: 2px 8px;
+}
+
+/* Domain binding sits below the seen-domains list, sharing its divider look. */
+.hvh-access__binding {
+	border-top: 1px solid var(--hvh-border-soft);
+	padding-top: 12px;
+}
+
+.hvh-access__binding-label {
+	display: block;
+}
+
+.hvh-access__binding-hint {
+	margin: 4px 0 8px;
+	max-width: 480px;
+}
+
+#hvh-allowed-domains {
+	max-width: 480px;
+}
+
+.hvh-access__bind-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 8px;
+}
+
+/* Collection rows --------------------------------------------------------- */
+
+.hvh-collection {
+	border: 1px solid var(--hvh-border-soft);
+	border-radius: var(--hvh-radius);
+	margin: 0 0 8px;
+	background: var(--hvh-bg-card);
+}
+
+.hvh-collection[open] {
+	background: var(--hvh-bg-soft);
+}
+
+.hvh-collection__summary {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+	padding: 12px 14px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.hvh-collection__summary::-webkit-details-marker {
+	display: none;
+}
+
+/* Disclosure caret — points right when collapsed, rotates down when open. */
+.hvh-collection__caret {
+	margin-left: auto;
+	color: var(--hvh-text-soft);
+	transition: transform 0.15s ease;
+}
+
+.hvh-collection[open] .hvh-collection__caret {
+	transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hvh-collection__caret {
+		transition: none;
+	}
+}
+
+.hvh-collection__summary:focus-visible {
+	outline: 2px solid var(--hvh-primary);
+	outline-offset: -2px;
+}
+
+.hvh-collection__meta {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.hvh-collection__name {
+	font-weight: 600;
+	color: var(--hvh-text);
+}
+
+/* The collection's member checklist is a wp-list-table inside the card. The
+   <details> already draws the outer border, so drop the table's own left/right/
+   bottom border (which would otherwise double the details border) and keep only
+   a top border as the divider under the summary, matched to the details border. */
+.hvh-collection .hvh-videolist {
+	border-width: 1px 0 0;
+	border-color: var(--hvh-border-soft);
+}
+
+.hvh-collection__empty {
+	padding: 0 14px 12px;
+	margin: 0;
+}
+
+/* Video tables — the collection member checklist and the custom-videos table
+   share one native list-table shape: a check column, then Video, Provider, and
+   Length. Widths come from the first row under table-layout: fixed; the check
+   column and cell padding are handled by core's .check-column / .widefat. */
+
+.hvh-videolist .hvh-col-provider {
+	width: 120px;
+}
+
+.hvh-videolist__row.is-off .hvh-videolist__title {
+	color: var(--hvh-text-soft);
+	text-decoration: line-through;
+}
+
+.hvh-custom__add {
+	margin: 12px 0 0;
+}
+
+.hvh-custom__addlabel {
+	display: block;
+	margin: 0 0 6px;
+}
+
+/* Adder / chip-picker styles are shared — see admin-base.css (.hvh-adder*). */
+
+/* Badge base styles live in admin-base.css; here it just sits in a flex row. */
+.hvh-badge {
+	flex: 0 0 auto;
+}
+
+/* Subscribe / show controls: bare checkboxes sitting on the left. */
+
+.hvh-collection__subscribe {
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+}
+
+.hvh-video-toggle:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* Tally ------------------------------------------------------------------- */
+
+.hvh-client__tally {
+	margin: 8px 0 0;
+	color: var(--hvh-text-soft);
+}
+
+.hvh-client__tally strong {
+	color: var(--hvh-text);
+}

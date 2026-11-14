@@ -1,0 +1,138 @@
+/**
+ * Shared hub-admin design tokens and primitives.
+ *
+ * Loaded ahead of every hub stylesheet so the palette and the badge live in one
+ * place instead of being copied per screen. Tokens sit on :root — a custom
+ * property applies no style on its own (it's inert until referenced), so this
+ * doesn't affect the rest of wp-admin, and the --hvh- prefix keeps them clear of
+ * anything else. Values mirror the core wp-admin palette.
+ */
+:root {
+	--hvh-gap: 16px;
+	--hvh-radius: 6px;
+	--hvh-border: #c3c4c7;
+	--hvh-border-soft: #dcdcde;
+	--hvh-bg-card: #fff;
+	--hvh-bg-soft: #f6f7f7;
+	--hvh-bg-info: #f0f6fc; /* wp-admin info-blue tint (notices, drag highlight). */
+	--hvh-text: #1d2327;
+	--hvh-text-soft: #646970;
+	--hvh-primary: var(--wp-admin-theme-color, #2271b1);
+}
+
+/* Provider / collection badge — used on the list tables and the client page. */
+.hvh-badge {
+	display: inline-block;
+	padding: 2px 7px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.3px;
+	line-height: 1.6;
+	color: var(--hvh-primary);
+	background: var(--hvh-bg-soft);
+	border: 1px solid var(--hvh-border-soft);
+	border-radius: 3px;
+	text-transform: uppercase;
+}
+
+/* Soft variant: a plain label rather than an uppercase tag (e.g. collections). */
+.hvh-badge--soft {
+	color: var(--hvh-text-soft);
+	text-transform: none;
+	letter-spacing: 0;
+	font-weight: 500;
+}
+
+/* Resolved-embed preview under the Video URL field on the video editor. */
+.hvh-embed-preview {
+	margin-top: 8px;
+}
+
+.hvh-embed-preview__thumb {
+	height: auto;
+	border: 1px solid var(--hvh-border);
+	border-radius: 4px;
+	vertical-align: middle;
+}
+
+.hvh-embed-preview__meta {
+	margin-left: 8px;
+}
+
+/* Search-and-chips picker — shared by the client screen's "Additional videos"
+   adder and the video screen's "Assigned Clients" box. */
+.hvh-adder {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	max-width: 560px;
+}
+
+/* The hidden attribute must beat display:flex, so the JS-only adder stays hidden
+   until revealed (and the <noscript> fallback shows alone without JS). */
+.hvh-adder[hidden] {
+	display: none;
+}
+
+.hvh-adder__chosen {
+	list-style: none;
+	margin: 4px 0 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	flex-basis: 100%;
+}
+
+.hvh-adder__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var(--hvh-bg-soft);
+	border: 1px solid var(--hvh-border-soft);
+	border-radius: 999px;
+	padding: 2px 6px 2px 12px;
+	font-size: 12px;
+}
+
+.hvh-adder__remove {
+	text-decoration: none;
+	color: var(--hvh-text-soft);
+	font-size: 16px;
+	line-height: 1;
+	padding: 0 2px;
+}
+
+/* Assigned-clients checkbox list on the video editor's Assigned Clients box. */
+.hvh-assigned-clients {
+	list-style: none;
+	margin: 0 0 4px;
+	padding: 0;
+}
+
+.hvh-assigned-clients li {
+	margin-bottom: 4px;
+}
+
+/* The Assigned Clients picker sits in a narrow meta box, so stack it (rather
+   than the shared flex row) and let the search field fill the box — its default
+   25em width would otherwise overflow. */
+.hvh-adder[data-hvh-client-adder] {
+	display: block;
+	max-width: 100%;
+}
+
+[data-hvh-client-adder] .regular-text {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+[data-hvh-client-adder] [data-hvh-adder-add] {
+	margin-top: 6px;
+}
+
+[data-hvh-client-adder] .hvh-adder__chosen {
+	margin-top: 8px;
+}
