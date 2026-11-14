@@ -8,6 +8,7 @@
  * Author:            Patrick Boehner
  * License:           GPL-2.0-or-later
  * Text Domain:       help-video-hub
+ * Update URI:        false
  *
  * @package HelpVideoHub
  */
