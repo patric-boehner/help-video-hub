@@ -1,1 +1,8 @@
 .DS_Store
+
+# Working notes and AI-assistant guidance: kept locally, not part of the plugin.
+CLAUDE.md
+.claude/
+development-notes.md
+training-video-hub-design-brief.md
+training-video-hub-poc-prompt.md
