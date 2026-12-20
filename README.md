@@ -25,10 +25,12 @@ Stream or WordPress.tv, and the hub works out the embed, thumbnail and length fo
 
 ## Install
 
-1. Download the plugin and put the `help-video-hub` folder in `wp-content/plugins/` on
-   the site you want to use as your hub.
+1. Download `help-video-hub.zip` from the
+   [latest release](https://github.com/patric-boehner/help-video-hub/releases/latest) and
+   upload it under **Plugins → Add New** on the site you want to use as your hub.
 2. Activate **Help Videos Manager**.
-3. Install the **Help Videos** companion plugin on each client site.
+3. Install the [Help Videos companion plugin](https://github.com/patric-boehner/help-video-hub-companion)
+   on each client site.
 
 Everything lives under a **Help Videos** menu in the hub's dashboard, with three
 screens: All Videos, Collections and Clients.
