@@ -75,13 +75,29 @@ function hvh_generate_client_key( $client_id ) {
 	// Shown once on the next reveal-screen render, then discarded. Kept in a
 	// short-lived, per-user transient rather than post meta so an unviewed key
 	// can't be stranded in the DB, and only the admin who generated it can see it.
-	set_transient( 'hvh_api_key_once_' . $client_id . '_' . get_current_user_id(), $key, 5 * MINUTE_IN_SECONDS );
+	$once_key = 'hvh_api_key_once_' . $client_id . '_' . get_current_user_id();
+	set_transient( $once_key, $key, 5 * MINUTE_IN_SECONDS );
+
+	// why: an expired transient stays in the database until something reads it or
+	// WordPress's daily cleanup runs. This one holds a plaintext key, so remove a
+	// key nobody looked at as soon as it expires.
+	wp_schedule_single_event( time() + 5 * MINUTE_IN_SECONDS, 'hvh_expire_key_once', array( $once_key ) );
 
 	// Drop any legacy plaintext that may still be stored.
 	delete_post_meta( $client_id, 'hvh_api_key' );
 
 	return $key;
 }
+
+/**
+ * Remove a one-time key that was never viewed, once its five minutes are up.
+ *
+ * @param string $once_key Transient name set by hvh_generate_client_key().
+ */
+function hvh_expire_key_once( $once_key ) {
+	delete_transient( (string) $once_key );
+}
+add_action( 'hvh_expire_key_once', 'hvh_expire_key_once' );
 
 /**
  * Find the published client whose key hash matches the supplied plaintext key.

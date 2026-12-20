@@ -879,6 +879,11 @@ function hvh_handle_client_page_save() {
 	if ( ! current_user_can( 'manage_options' ) || ( ! $is_new && ! current_user_can( 'edit_post', $client_id ) ) ) {
 		wp_die( esc_html__( 'You do not have permission to manage this client.', 'help-video-hub' ) );
 	}
+	// An admin can edit any post, so the ID must also be a client: otherwise a
+	// crafted request could retitle another post and write client meta onto it.
+	if ( ! $is_new && 'hvh_client' !== get_post_type( $client_id ) ) {
+		wp_die( esc_html__( 'That client could not be found.', 'help-video-hub' ) );
+	}
 
 	// Client name — the always-visible field at the top saves with everything else.
 	$name = isset( $_POST['hvh_client_name'] ) ? sanitize_text_field( wp_unslash( $_POST['hvh_client_name'] ) ) : '';
@@ -959,7 +964,8 @@ function hvh_handle_regenerate_key() {
 		|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['hvh_regen_nonce'] ) ), 'hvh_regenerate_key' ) ) {
 		wp_die( esc_html__( 'Security check failed.', 'help-video-hub' ) );
 	}
-	if ( ! $client_id || ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $client_id ) ) {
+	if ( ! $client_id || 'hvh_client' !== get_post_type( $client_id )
+		|| ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $client_id ) ) {
 		wp_die( esc_html__( 'You do not have permission to manage this client.', 'help-video-hub' ) );
 	}
 

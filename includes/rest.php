@@ -28,25 +28,44 @@ function hvh_register_rest_routes() {
 add_action( 'rest_api_init', 'hvh_register_rest_routes' );
 
 /**
+ * Stop caches from storing or sharing the hub's responses.
+ *
+ * why: these are GET requests told apart only by the X-HVH-Key header, and
+ * WordPress sends no-cache headers on REST responses only for logged-in users.
+ * A page cache or CDN that caches by URL could otherwise hand one client's
+ * videos to another client, or to a caller with no key at all.
+ *
+ * @param WP_HTTP_Response $response Response about to be sent.
+ * @param WP_REST_Server   $server   REST server.
+ * @param WP_REST_Request  $request  Request that produced it.
+ * @return WP_HTTP_Response
+ */
+function hvh_rest_no_cache_headers( $response, $server, $request ) {
+	if ( 0 !== strpos( $request->get_route(), '/hvh/v1/' ) || ! $response instanceof WP_HTTP_Response ) {
+		return $response;
+	}
+
+	$response->header( 'Cache-Control', 'no-store, private' );
+	$response->header( 'Vary', 'X-HVH-Key' );
+
+	return $response;
+}
+add_filter( 'rest_post_dispatch', 'hvh_rest_no_cache_headers', 10, 3 );
+
+/**
  * Authenticate a request by its client key, enforce optional domain binding,
  * and record the calling domain.
  *
  * The key is checked here (not in a permission callback) so we return a clean
  * 401 that reveals nothing about which keys are valid. A per-IP throttle on
- * failed key attempts guards against brute force (429), and a valid key from a
- * domain the client hasn't been bound to is rejected (403).
+ * failed key attempts guards against brute force (429) without ever blocking a
+ * valid key, and a valid key from a domain the client hasn't been bound to is
+ * rejected (403).
  *
  * @param WP_REST_Request $request Incoming request.
  * @return WP_Post|WP_Error The matched client, or a 401/403/429 error.
  */
 function hvh_authenticate_request( WP_REST_Request $request ) {
-	$ip = hvh_get_request_ip();
-
-	// Too many recent bad-key attempts from this IP — refuse before doing work.
-	if ( hvh_auth_is_throttled( $ip ) ) {
-		return new WP_Error( 'hvh_rate_limited', __( 'Too many attempts. Try again later.', 'help-video-hub' ), array( 'status' => 429 ) );
-	}
-
 	// The header is the only production path. A ?key= fallback is allowed only
 	// on local installs for testing — in production a query-string key would
 	// leak into access logs, proxies, and Referer headers.
@@ -56,14 +75,22 @@ function hvh_authenticate_request( WP_REST_Request $request ) {
 	}
 	$key = sanitize_text_field( (string) $key );
 
-	if ( '' === $key ) {
-		hvh_auth_note_failure( $ip );
-		return new WP_Error( 'hvh_no_key', __( 'Missing API key.', 'help-video-hub' ), array( 'status' => 401 ) );
-	}
+	$client = '' === $key ? null : hvh_find_client_by_key( $key );
 
-	$client = hvh_find_client_by_key( $key );
 	if ( ! $client ) {
+		// why: the throttle applies only to requests without a valid key. Checked
+		// before the key, it would let anyone sharing an IP with the companions
+		// (a CDN or proxy in front of the hub) lock every client out with a
+		// handful of bad requests.
+		$ip = hvh_get_request_ip();
+		if ( hvh_auth_is_throttled( $ip ) ) {
+			return new WP_Error( 'hvh_rate_limited', __( 'Too many attempts. Try again later.', 'help-video-hub' ), array( 'status' => 429 ) );
+		}
 		hvh_auth_note_failure( $ip );
+
+		if ( '' === $key ) {
+			return new WP_Error( 'hvh_no_key', __( 'Missing API key.', 'help-video-hub' ), array( 'status' => 401 ) );
+		}
 		return new WP_Error( 'hvh_invalid_key', __( 'Invalid API key.', 'help-video-hub' ), array( 'status' => 401 ) );
 	}
 

@@ -73,6 +73,13 @@ function hvh_get_request_ip() {
  * @return string
  */
 function hvh_auth_throttle_key( $ip ) {
+	// why: one IPv6 customer is handed a whole /64, so counting each address on
+	// its own would let a single machine rotate through them, never reach the
+	// limit, and leave a new row behind for every request. Count the /64.
+	if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+		$ip = bin2hex( substr( (string) inet_pton( $ip ), 0, 8 ) );
+	}
+
 	return 'hvh_authfail_' . md5( $ip );
 }
 

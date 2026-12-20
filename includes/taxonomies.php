@@ -44,6 +44,15 @@ function hvh_register_taxonomies() {
 			'show_admin_column'  => true,
 			'show_in_rest'       => false,
 			'hierarchical'       => true,
+			// Admin-only, like the post types. The defaults would let Editors
+			// rename or delete a collection, which changes what every
+			// subscribed client sees.
+			'capabilities'       => array(
+				'manage_terms' => 'manage_options',
+				'edit_terms'   => 'manage_options',
+				'delete_terms' => 'manage_options',
+				'assign_terms' => 'manage_options',
+			),
 		)
 	);
 }

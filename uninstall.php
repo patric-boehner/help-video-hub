@@ -101,6 +101,9 @@ function hvh_uninstall_site() {
 	 */
 	$transient_prefixes = array( 'hvh_api_key_once_', 'hvh_video_url_error_', 'hvh_authfail_' );
 
+	// Any pending cleanup of an unviewed one-time key (keys.php).
+	wp_unschedule_hook( 'hvh_expire_key_once' );
+
 	foreach ( $transient_prefixes as $prefix ) {
 		$like = $wpdb->esc_like( $prefix ) . '%';
 		$wpdb->query(
