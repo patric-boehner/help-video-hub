@@ -1,158 +1,134 @@
-# Help Video Hub — Proof of Concept
+# Help Videos Manager
 
-A hub-and-spoke system for distributing client training videos, built as **two
-plugins**. This POC proves one loop end to end:
+Keep one library of training videos and decide which ones each client sees. The videos
+then show up inside each client's WordPress dashboard, and stay current when you change
+something here.
 
-> The **hub** holds videos and clients (each client has an API key and a set of
-> assigned videos). The **companion** on a client site authenticates with its key,
-> pulls *only that client's* assigned videos, and renders them inside wp-admin.
+I built this because I record a lot of short how-to videos for the sites I look after,
+and keeping every client's copy up to date by hand was not going to last. Now I add or
+swap a video once and every site that should have it gets it.
 
-This is a deliberately thin spike. See `training-video-hub-poc-prompt.md` for the exact
-scope and the "out of scope" list, and `training-video-hub-design-brief.md` for the
-full product vision.
+This plugin is the hub: the one site where you manage everything. Each client site runs
+a small companion plugin, **Help Videos**, which fetches that client's list and plays it
+in wp-admin.
 
-## The two plugins
+The hub doesn't host video files. You paste a link from Loom, YouTube, Vimeo, Bunny
+Stream or WordPress.tv, and the hub works out the embed, thumbnail and length for you.
 
-| Plugin | Folder | Where it runs |
-| --- | --- | --- |
-| **Help Video Hub** | `help-video-hub` | Your hub site |
-| **Help Video Hub Companion** | `help-video-hub-companion` | Each client site |
+## Requirements
+
+- WordPress 6.0 or newer
+- PHP 7.4 or newer
+- The hub site has to be reachable over HTTPS by your client sites. If it sits behind a
+  password prompt or a "coming soon" page, the hub will warn you, because client sites
+  can't get through that.
 
 ## Install
 
-1. Copy `help-video-hub/` into `wp-content/plugins/` on the **hub** site and activate
-   **Help Video Hub**.
-2. Copy `help-video-hub-companion/` into `wp-content/plugins/` on the **client** site
-   and activate **Help Video Hub Companion**.
+1. Download the plugin and put the `help-video-hub` folder in `wp-content/plugins/` on
+   the site you want to use as your hub.
+2. Activate **Help Videos Manager**.
+3. Install the **Help Videos** companion plugin on each client site.
 
-(For a single-machine test, two local WordPress installs work fine — one as hub, one as
-client.)
+Everything lives under a **Help Videos** menu in the hub's dashboard, with three
+screens: All Videos, Collections and Clients.
 
-## On the hub: create a video and a client
+## Getting started
 
-1. **Help Videos → Add New Help Video.**
-   - Title the video.
-   - **Provider:** Loom (the only provider in the POC).
-   - **Video URL:** paste the Loom **share link** (e.g. `https://www.loom.com/share/{id}`).
-     On save the hub resolves it through oEmbed to a clean embed plus a thumbnail and
-     duration, shown back to you as confirmation. A direct embed URL also works.
-   - Optionally add a description.
-   - In the sidebar, put the video in a **Category** (its display group on the client,
-     e.g. "Getting started") and one or more **Collections** (how clients subscribe to
-     it). Use the **Order** field under *Page Attributes* to sequence videos within a
-     category. **Publish.**
-2. **Clients → Add New Client.**
-   - Title it with the client's name. **Publish.**
-   - On save, an **API Key** is generated and shown **once** in the *Client Access* box —
-     copy it immediately; it is never displayed again.
-   - Check the **Assigned Collections** this client subscribes to — they get every video
-     in those collections automatically. Optionally add individual **Extra Videos** on
-     top (e.g. that client's own Looms). **Update.**
+### 1. Add your videos
 
-### Collections vs. categories
+Go to **Help Videos → All Videos**, add a new video and paste its link. If you leave the title
+blank, the hub uses the video's own title. Add a short description if it helps, then
+publish.
 
-Two different jobs that both feel like grouping:
+To change the order videos appear in, use the **Reorder** button on the All Videos
+list and drag the rows (the arrow keys work too).
 
-- **Collections** decide *who sees what*. A client subscribes to a collection and
-  receives every video in it. Add a video to a collection once on the hub and every
-  subscribed client picks it up — manage once, propagate everywhere.
-- **Categories** decide *how videos are grouped for display* in the client admin
-  ("Getting started", "Pages & posts", "Media"). The companion renders one section per
-  category. A video shows under a single category (its first, alphabetically); anything
-  uncategorized lands in an "Other" section.
+### 2. Group them into collections
 
-A client's final list is **every video in its subscribed collections, plus its extra
-videos**, de-duplicated.
+A collection is a set of videos that belong together, such as "Getting started" or
+"Online store". Create them under **Help Videos → Collections**, then add videos to a
+collection from each video's edit screen.
 
-### The key is a show-once secret
+Collections do two jobs. They decide who gets which videos, and they become the section
+headings on the client's site. When you add a video to a collection, every client
+subscribed to that collection gets it.
 
-The hub stores only a **hash** of each key (plus a 4-character fingerprint for
-verification) — never the plaintext. The full key is shown **once**, at the moment it's
-generated; refreshing the page won't bring it back. After that the *Client Access* box
-shows only the fingerprint (`••••wXyZ`).
+### 3. Add a client
 
-- **Lost the key?** Tick **Regenerate key on update** and save — a new key is issued and
-  shown once. The old key stops working immediately.
-- **Revoke access** the same way: regenerating is the revoke path (all-or-nothing per
-  client, by design).
-- **Verify the right key is in place** without re-revealing it: match the fingerprint on
-  the hub against the one the companion shows, and use **Test connection** on the
-  companion (below).
+Go to **Help Videos → Clients**, add a new client, give them a name and save. The hub
+creates an access key and shows it to you once. Copy it then, because it can't be shown
+again.
 
-## On the client: wire up the companion
+On the same screen you can:
 
-1. **Settings → Help Video Hub.**
-   - **Hub URL:** the hub site's base URL (e.g. `https://hub.example.com`).
-   - **API Key:** paste the client's key from the hub.
-   - **Save Changes.**
-   - Click **Test connection** — it should report *Connected as “Client Name”* with the
-     assigned-video count and the key fingerprint. Confirm the fingerprint matches the
-     hub.
-2. Open the top-level **Help Videos** menu. The companion calls the hub, caches the
-   result for an hour, and shows a **two-pane player**: a category-grouped index on the
-   left, one player on the right. Only the selected video's iframe loads, so a long list
-   stays fast. Selecting a video swaps the player without a reload (and works without
-   JavaScript — it just reloads to the chosen video).
+- **Turn collections on** for this client. Open a collection to switch off individual
+  videos that don't apply to them.
+- **Add videos just for this client**, on top of their collections. This is where a
+  Loom you recorded for one person goes. These appear under "Additional Videos" on
+  their site.
+- **Limit the key to specific sites**, by listing the domains it may be used from
+  (remember staging and local copies). Leave it empty and the key works from anywhere.
 
-## Test the round trip
+### 4. Connect the client's site
 
-- **Hub endpoint directly:**
-  `GET https://hub.example.com/wp-json/hvh/v1/videos` with header `X-HVH-Key: <key>`
-  (or `?key=<key>` for a quick browser test) returns a JSON array of *only* that
-  client's videos. `GET …/hvh/v1/status` returns the client name + fingerprint. A wrong
-  or missing key returns **401**.
-- **Companion page:** the assigned Loom video appears and plays. Change the assignment
-  on the hub; it updates on the client within an hour (or immediately if you delete the
-  `hvh_companion_videos` transient).
+On the client's site, go to **Settings → Help Videos**, paste the access key and save.
+Their videos appear under the **Help Videos** menu in their dashboard.
 
-## How it works (quick map)
+Client sites keep a copy of their list for an hour, so a change on the hub can take up
+to that long to appear. If the hub is ever unreachable, they keep showing the last list
+they received.
 
-**Hub** (`help-video-hub/`)
-- `includes/cpt.php` — `hvh_video` and `hvh_client` post types (private, admin-only).
-- `includes/taxonomies.php` — the `hvh_collection` taxonomy on videos (both the
-  assignment primitive and the client-side display grouping), using WordPress's native
-  term UI. Videos assigned directly to a client show under an "Additional Videos" section.
-- `includes/oembed.php` — registers the Loom oEmbed provider and, on save, resolves each
-  video URL to a cached embed src + thumbnail + title + duration (falls back to the raw
-  URL if oEmbed fails).
-- `includes/keys.php` — key generation, HMAC hashing + fingerprint, hashed lookup, and a
-  one-time migration of legacy plaintext keys.
-- `includes/domains.php` — records the distinct domains each key is used from (from the
-  `X-HVH-Site` header) and shows them on the client screen.
-- `includes/meta-boxes.php` — video fields (provider/URL/description, with resolved
-  preview) and client fields (show-once key, regenerate, collections, extra videos).
-- `includes/rest.php` — `GET /wp-json/hvh/v1/videos` and `/status`, authenticated by the
-  client key. Resolves the client's collections + extras and returns them ordered by
-  category, then admin order, then title.
+## Access keys
 
-**Companion** (`help-video-hub-companion/`)
-- `includes/connection.php` — authenticated hub requests (sending `X-HVH-Site`), cached
-  video pull (transient + durable backup), the connection test, and the iframe domain
-  allowlist.
-- `includes/settings.php` — Settings-API page (`hvh_hub_url`, `hvh_companion_api_key`),
-  the key fingerprint, and **Test connection**.
-- `includes/videos-page.php` — the two-pane player (category index + single player),
-  server-selected via `?hvh_video=ID`.
-- `assets/companion-player.js` — progressive enhancement: swaps the player without a
-  reload, manages focus/`aria-current`, deep-links via the URL.
-- `assets/companion.css` — the two-pane layout and responsive 16:9 embed.
+Each client has their own key. The hub stores a hash of it, not the key itself, so
+nobody can read keys out of the database, including you. After the first time, the
+client screen only shows the last few characters so you can check the right one is in
+place.
 
-## Notes & deferred items
+If a key is lost, or you want to cut off access, use **Regenerate** on the client
+screen. The old key stops working straight away and you get a new one to copy.
 
-- **Paste the Loom share link** on the hub — the hub resolves it to a clean embed +
-  thumbnail. A direct embed URL still works (used as-is if oEmbed can't resolve it).
-- **Iframe domain allowlist:** the companion only renders iframes whose host is on an
-  allowlist (`loom.com`, `youtube*.com`, `vimeo.com`, `wordpress.tv`, …), extensible via
-  the `hvh_companion_allowed_embed_hosts` filter. This is the guardrail that stops even a
-  compromised hub from injecting an arbitrary frame.
-- **Domain visibility is self-reported** (the companion sends its own `home_url()`), so
-  treat the recorded domains as a casual-misuse hint, not hardened evidence.
-- **Loom only (officially).** The `provider` field is stored but not branched on; other
-  providers' URLs happen to resolve/render too.
-- **Local SSL:** the companion relaxes SSL verification only when
-  `wp_get_environment_type()` is `local` (for self-signed dev certs). Staging and
-  production keep verification on.
-- Each video shows under a single display category for predictability; multi-category
-  display is intentionally not done yet.
-- Still deferred: multiple first-class providers, GitHub-releases auto-updates, and
-  analytics. See the design brief's MVP list.
+## Keeping an eye on things
+
+The Clients list shows how many videos each client sees, which collections they have,
+the sites their key has connected from and when they last connected. A client that was
+connected and then goes quiet is flagged under **Needs attention**. That usually means
+the companion was deactivated or the key was changed.
+
+The list of connected sites is reported by the client site itself, so treat it as a
+helpful hint, not as proof.
+
+## For developers
+
+Client sites talk to two REST routes on the hub:
+
+- `GET /wp-json/hvh/v1/videos` returns the videos for one client.
+- `GET /wp-json/hvh/v1/status` lets a companion check that its key is still good.
+
+Both expect the key in an `X-HVH-Key` request header. Responses to expect:
+
+| Status | Meaning |
+| --- | --- |
+| 401 | The key is missing or wrong |
+| 403 | The key is valid but not allowed from that site |
+| 429 | Too many failed attempts from one address |
+
+On a local install (`wp_get_environment_type()` is `local`) you can pass `?key=` in the
+URL to test in a browser. That is switched off everywhere else, because keys in URLs
+end up in server logs.
+
+A few filters are available:
+
+- `hvh_auth_fail_limit` and `hvh_auth_fail_window` change how many failed attempts are
+  allowed and over what period (20 in 10 minutes by default).
+- `hvh_request_ip` lets you correct the visitor address if your hub is behind a proxy.
+- `hvh_max_seen_domains` changes how many connected sites are remembered per client.
+
+The code is plain procedural PHP with no build step. Videos and clients are private
+custom post types, collections are a taxonomy, and everything else is post meta, so
+there are no custom database tables.
+
+## License
+
+GPL-2.0-or-later
