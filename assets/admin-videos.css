@@ -48,7 +48,7 @@
 	padding: 0;
 	border: 0;
 	background: none;
-	color: var(--hvh-text-soft);
+	color: var(--hvh-text); /* Full text colour: the 7.2 outline icon is light at soft grey. */
 	cursor: grab;
 	vertical-align: middle;
 }

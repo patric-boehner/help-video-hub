@@ -212,6 +212,8 @@ function hvh_video_reorder_assets( $hook ) {
 			'enter'        => __( 'Reorder', 'help-video-hub' ),
 			'save'         => __( 'Save order', 'help-video-hub' ),
 			'handleLabel'  => __( 'Drag to reorder, or use the up and down arrow keys', 'help-video-hub' ),
+			// 24px, the icon's drawn size: scaled to 20 its thin lines read as faint.
+			'handleIcon'   => hvh_admin_icon( 'menu', 'menu', '', 24 ),
 			'saved'        => __( 'Order saved.', 'help-video-hub' ),
 			'failed'       => __( 'Couldn’t save the new order — please try again.', 'help-video-hub' ),
 			'needCollection' => __( 'Filter to a collection or client to reorder their videos.', 'help-video-hub' ),

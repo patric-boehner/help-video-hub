@@ -25,6 +25,41 @@ if ( ! defined( 'ABSPATH' ) ) {
 const HVH_MENU_PARENT = 'edit.php?post_type=hvh_video';
 
 /**
+ * An admin icon: WordPress 7.2's SVG where available, else the matching Dashicon.
+ *
+ * Core swaps Dashicons for its new SVG icons only in the admin menu and admin
+ * bar; icons inside our own screens have to opt in. wp_get_icon() exists from
+ * 7.1 but the core-admin collection only from 7.2, so an empty result also
+ * falls back. Both forms are decorative (aria-hidden): the surrounding control
+ * keeps the accessible name.
+ *
+ * @param string $icon     Icon name in core's core-admin collection, e.g. 'chevron-right'.
+ * @param string $dashicon Fallback Dashicon slug, without the "dashicons-" prefix.
+ * @param string $class    Optional extra class names for the icon element.
+ * @param int    $size     SVG width/height in pixels. Default 20, the Dashicon size.
+ * @return string Icon markup, safe to output as-is.
+ */
+function hvh_admin_icon( $icon, $dashicon, $class = '', $size = 20 ) {
+	if ( function_exists( 'wp_get_icon' ) ) {
+		$svg = wp_get_icon(
+			'core-admin/' . $icon,
+			array(
+				'size'  => $size,
+				'class' => $class,
+			)
+		);
+		if ( '' !== $svg ) {
+			return $svg;
+		}
+	}
+
+	return sprintf(
+		'<span class="%s" aria-hidden="true"></span>',
+		esc_attr( trim( 'dashicons dashicons-' . $dashicon . ' ' . $class ) )
+	);
+}
+
+/**
  * Register the hub menu and attach each custom page's asset loader.
  */
 function hvh_register_admin_menu() {
@@ -35,7 +70,10 @@ function hvh_register_admin_menu() {
 		'manage_options',
 		HVH_MENU_PARENT,
 		'',
-		'dashicons-video-alt3',
+		// WordPress 7.2 draws menu icons as SVGs from its icon library; older
+		// versions would read the icon name as an image URL, so keep the
+		// Dashicon there. dashicons-video-alt3 has no automatic 7.2 mapping.
+		function_exists( 'wp_is_valid_icon_name' ) ? 'core-admin/capture-video' : 'dashicons-video-alt3',
 		25
 	);
 

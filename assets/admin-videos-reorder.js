@@ -58,7 +58,8 @@
 			handle.className = 'hvh-drag-handle';
 			handle.draggable = true;
 			handle.setAttribute( 'aria-label', cfg.handleLabel || 'Drag to reorder' );
-			handle.innerHTML = '<span class="dashicons dashicons-menu" aria-hidden="true"></span>';
+			// Icon markup comes from PHP (hvh_admin_icon): the 7.2 SVG, or the Dashicon on older WordPress.
+			handle.innerHTML = cfg.handleIcon || '<span class="dashicons dashicons-menu" aria-hidden="true"></span>';
 			cell.appendChild( handle );
 		} );
 	}
