@@ -168,8 +168,36 @@ function hvh_resolve_video_embed( $post_id ) {
 	update_post_meta( $post_id, 'hvh_oembed_embed_url', esc_url_raw( $resolved['embed_url'] ) );
 	update_post_meta( $post_id, 'hvh_oembed_thumbnail', esc_url_raw( $resolved['thumbnail'] ) );
 	update_post_meta( $post_id, 'hvh_oembed_duration', (int) $resolved['duration'] );
+
+	hvh_fill_blank_video_title( $post_id, $resolved['title'] );
 }
 add_action( 'save_post_hvh_video', 'hvh_resolve_video_embed', 20 );
+
+/**
+ * Give an untitled video the title its host reports (e.g. the Loom's name).
+ *
+ * Only a blank title is filled, so a title typed by hand always wins. This runs
+ * inside save_post, so the resolver is unhooked while the post updates; the
+ * nested save re-runs the other save handlers, which are idempotent.
+ *
+ * @param int    $post_id Video post ID.
+ * @param string $title   Title from the oEmbed response.
+ */
+function hvh_fill_blank_video_title( $post_id, $title ) {
+	$title = sanitize_text_field( $title );
+	if ( '' === $title || '' !== trim( (string) get_post_field( 'post_title', $post_id ) ) ) {
+		return;
+	}
+
+	remove_action( 'save_post_hvh_video', 'hvh_resolve_video_embed', 20 );
+	wp_update_post(
+		array(
+			'ID'         => $post_id,
+			'post_title' => $title,
+		)
+	);
+	add_action( 'save_post_hvh_video', 'hvh_resolve_video_embed', 20 );
+}
 
 /**
  * Clear cached oEmbed data for a video.
