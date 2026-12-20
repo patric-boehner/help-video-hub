@@ -18,6 +18,11 @@
 	--hvh-text: #1d2327;
 	--hvh-text-soft: #646970;
 	--hvh-primary: var(--wp-admin-theme-color, #2271b1);
+	--hvh-warning: #996800; /* wp-admin's darker warning tone; 4.8:1 on white. */
+	/* Status dots: wp-admin's notice colours. Shapes only, always beside a word. */
+	--hvh-success: #00a32a;
+	--hvh-pending: #dba617;
+	--hvh-error: #d63638;
 }
 
 /* Provider / collection badge — used on the list tables and the client page. */

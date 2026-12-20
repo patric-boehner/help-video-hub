@@ -1,0 +1,41 @@
+/**
+ * Clients list screen (edit.php?post_type=hvh_client).
+ *
+ * The Connection column's coloured status dot. The word beside it always names
+ * the state, so the colour is a quick scan aid, never the only cue.
+ */
+
+.hvh-conn {
+	--hvh-conn-dot: var(--hvh-text-soft);
+
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.hvh-conn::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--hvh-conn-dot);
+}
+
+.hvh-conn--connected {
+	--hvh-conn-dot: var(--hvh-success);
+}
+
+.hvh-conn--pending {
+	--hvh-conn-dot: var(--hvh-pending);
+}
+
+.hvh-conn--attention {
+	--hvh-conn-dot: var(--hvh-error);
+}
+
+/* Line the "2 hours ago" detail up with the status word, past the dot. */
+.hvh-conn__detail {
+	display: block;
+	padding-left: 14px;
+}

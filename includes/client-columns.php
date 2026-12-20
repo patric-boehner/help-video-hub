@@ -44,14 +44,14 @@ function hvh_client_admin_columns( $columns ) {
 	$new['hvh_collections'] = __( 'Collections', 'help-video-hub' );
 	$new['hvh_domains']     = __( 'Domains seen', 'help-video-hub' );
 	$new['hvh_key']         = __( 'Key', 'help-video-hub' );
-	$new['hvh_lastactive']  = __( 'Last active', 'help-video-hub' );
+	$new['hvh_lastactive']  = __( 'Connection', 'help-video-hub' );
 	$new['hvh_dateadded']   = __( 'Date added', 'help-video-hub' );
 	return $new;
 }
 add_filter( 'manage_hvh_client_posts_columns', 'hvh_client_admin_columns' );
 
 /**
- * Make Last active and Date added sortable.
+ * Make Connection (by last check-in) and Date added sortable.
  *
  * @param array<string,string> $columns Sortable columns.
  * @return array<string,string>
@@ -181,7 +181,7 @@ function hvh_client_admin_column_content( $column, $post_id ) {
 			return;
 
 		case 'hvh_lastactive':
-			hvh_client_column_last_active( $post_id );
+			hvh_client_column_connection( $post_id );
 			return;
 
 		case 'hvh_dateadded':
@@ -265,24 +265,57 @@ function hvh_client_column_domains( $post_id ) {
 }
 
 /**
- * Last-active cell: how long ago the client's key was last seen, or "Never".
+ * Connection cell: Connected, Not connected yet, or Needs attention (see
+ * client-attention.php), with when the site last checked in underneath.
  *
  * @param int $post_id Client post ID.
  */
-function hvh_client_column_last_active( $post_id ) {
-	$seen = get_post_meta( $post_id, 'hvh_seen_domains', true );
-	$seen = is_array( $seen ) ? $seen : array();
-	if ( empty( $seen ) ) {
-		echo esc_html__( 'Never', 'help-video-hub' );
-		return;
+function hvh_client_column_connection( $post_id ) {
+	$client      = get_post( $post_id );
+	$last_active = (int) get_post_meta( $post_id, 'hvh_last_active', true );
+	/* translators: %s: human-readable time difference, e.g. "6 days". */
+	$ago = $last_active > 0 ? sprintf( __( '%s ago', 'help-video-hub' ), human_time_diff( $last_active, time() ) ) : '';
+
+	if ( $client && hvh_client_needs_attention( $client ) ) {
+		$state  = 'attention';
+		$status = __( 'Needs attention', 'help-video-hub' );
+		/* translators: %s: e.g. "2 weeks ago". */
+		$detail = sprintf( __( 'Last seen %s', 'help-video-hub' ), $ago );
+	} elseif ( $last_active > 0 ) {
+		$state  = 'connected';
+		$status = __( 'Connected', 'help-video-hub' );
+		$detail = $ago;
+	} else {
+		$state  = 'pending';
+		$status = __( 'Not connected yet', 'help-video-hub' );
+		$detail = '';
 	}
 
-	printf(
-		/* translators: %s: human-readable time difference, e.g. "6 days". */
-		esc_html__( '%s ago', 'help-video-hub' ),
-		esc_html( human_time_diff( (int) max( $seen ), time() ) )
-	);
+	// The status dot is CSS (admin-clients.css); the word carries the meaning.
+	printf( '<span class="hvh-conn hvh-conn--%1$s">%2$s</span>', esc_attr( $state ), esc_html( $status ) );
+	if ( '' !== $detail ) {
+		echo '<span class="description hvh-conn__detail">' . esc_html( $detail ) . '</span>';
+	}
 }
+
+/**
+ * Enqueue the Clients list stylesheet (the Connection column's status dots),
+ * only on that screen.
+ *
+ * @param string $hook Current admin page hook.
+ */
+function hvh_client_list_assets( $hook ) {
+	if ( 'edit.php' !== $hook ) {
+		return;
+	}
+	$screen = get_current_screen();
+	if ( ! $screen || 'hvh_client' !== $screen->post_type ) {
+		return;
+	}
+	wp_enqueue_style( 'hvh-admin-base', HVH_URL . 'assets/admin-base.css', array(), HVH_VERSION );
+	wp_enqueue_style( 'hvh-admin-clients', HVH_URL . 'assets/admin-clients.css', array( 'hvh-admin-base' ), HVH_VERSION );
+}
+add_action( 'admin_enqueue_scripts', 'hvh_client_list_assets' );
 
 /**
  * Heuristic: does a host look like a non-primary (staging/dev/local) domain?
