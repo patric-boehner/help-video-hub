@@ -86,12 +86,10 @@ function hvh_register_admin_menu() {
 	// The native Clients list table, placed under the Help Videos parent.
 	add_submenu_page( HVH_MENU_PARENT, __( 'Clients', 'help-video-hub' ), __( 'Clients', 'help-video-hub' ), 'manage_options', 'edit.php?post_type=hvh_client' );
 
-	// Off-menu detail pages. Empty parent ('') registers and grants access without
-	// adding a visible menu line — reached via the "Add Client" / "Manage videos"
-	// links. (Using '' rather than null avoids a PHP 8 null-to-string deprecation.)
-	$hook = add_submenu_page( '', __( 'Add Client', 'help-video-hub' ), __( 'Add Client', 'help-video-hub' ), 'manage_options', 'hvh-add-client', 'hvh_render_add_client_page' );
-	add_action( 'load-' . $hook, 'hvh_add_client_page_load' );
-
+	// Off-menu client page (add and edit). Empty parent ('') registers and grants
+	// access without adding a visible menu line — reached via the "Add Client" and
+	// "Edit" links. (Using '' rather than null avoids a PHP 8 null-to-string
+	// deprecation.)
 	$hook = add_submenu_page( '', __( 'Manage Client', 'help-video-hub' ), __( 'Manage Client', 'help-video-hub' ), 'manage_options', 'hvh-client', 'hvh_render_client_page' );
 	add_action( 'load-' . $hook, 'hvh_client_page_load' );
 }
@@ -107,7 +105,7 @@ add_action( 'admin_menu', 'hvh_register_admin_menu' );
 function hvh_admin_menu_parent( $parent_file ) {
 	global $plugin_page;
 
-	if ( in_array( $plugin_page, array( 'hvh-add-client', 'hvh-client' ), true ) ) {
+	if ( 'hvh-client' === $plugin_page ) {
 		return HVH_MENU_PARENT;
 	}
 
@@ -135,7 +133,7 @@ add_filter( 'parent_file', 'hvh_admin_menu_parent' );
 function hvh_admin_menu_submenu( $submenu_file ) {
 	global $plugin_page;
 
-	if ( in_array( $plugin_page, array( 'hvh-add-client', 'hvh-client' ), true ) ) {
+	if ( 'hvh-client' === $plugin_page ) {
 		return 'edit.php?post_type=hvh_client';
 	}
 

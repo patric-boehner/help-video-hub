@@ -79,6 +79,20 @@
 		} );
 	}
 
+	// No restriction saved: show just a button, and the field once it's pressed.
+	// The button goes away, so focus moves into the field it revealed.
+	var bindingOpen  = root.querySelector( '[data-hvh-binding-open]' );
+	var bindingField = root.querySelector( '[data-hvh-binding-field]' );
+	if ( bindingOpen && bindingField ) {
+		bindingField.hidden = true;
+		bindingOpen.hidden  = false;
+		bindingOpen.addEventListener( 'click', function () {
+			bindingField.hidden = false;
+			bindingOpen.remove();
+			bindingField.querySelector( 'textarea' ).focus();
+		} );
+	}
+
 	// "Restrict to domains": one-click fill the field from the domains the hub has
 	// already seen, so binding uses correctly-spelled hosts instead of typing.
 	var useDomains = root.querySelector( '[data-hvh-usedomains]' );
@@ -135,9 +149,24 @@
 		syncCollection( details );
 	} );
 
-	// Recompute when the "keep" checkboxes change.
-	root.querySelectorAll( '[name="hvh_extras[]"]' ).forEach( function ( el ) {
-		el.addEventListener( 'change', updateTotals );
+	// Client-only videos: "Remove" disables the row's hidden keep-field until Save
+	// (so nothing is lost by a stray click) and turns into "Undo".
+	root.querySelectorAll( '[data-hvh-remove]' ).forEach( function ( button ) {
+		var row = button.closest( 'tr' );
+		var keep = row && row.querySelector( '[data-hvh-keep]' );
+		if ( ! keep ) {
+			return;
+		}
+		var title = button.getAttribute( 'data-title' ) || '';
+		button.hidden = false;
+		button.addEventListener( 'click', function () {
+			keep.disabled = ! keep.disabled;
+			var removed = keep.disabled;
+			row.classList.toggle( 'is-off', removed );
+			button.textContent = removed ? ( l10n.undo || 'Undo' ) : ( l10n.removeText || 'Remove' );
+			button.setAttribute( 'aria-label', format( removed ? ( l10n.undoRemove || 'Undo removing %s' ) : ( l10n.remove || 'Remove %s' ), title ) );
+			updateTotals();
+		} );
 	} );
 
 	// "Add from library": native datalist search + chips of pending additions.
@@ -226,10 +255,8 @@
 		} );
 
 		var custom = new Set();
-		root.querySelectorAll( '[name="hvh_extras[]"]' ).forEach( function ( input ) {
-			if ( input.checked ) {
-				custom.add( input.value );
-			}
+		root.querySelectorAll( 'input[name="hvh_extras[]"]:not(:disabled)' ).forEach( function ( input ) {
+			custom.add( input.value );
 		} );
 		root.querySelectorAll( 'input[name="hvh_extras_add[]"]' ).forEach( function ( input ) {
 			custom.add( input.value );
@@ -248,6 +275,13 @@
 		setNumber( tally, '[data-hvh-total]', total );
 		setNumber( tally, '[data-hvh-from]', fromCollections );
 		setNumber( tally, '[data-hvh-custom]', customCount );
+	}
+
+	// Fill a single "%s" with a replacer function, so a "$" in a title is literal.
+	function format( template, value ) {
+		return String( template ).replace( '%s', function () {
+			return value;
+		} );
 	}
 
 	function setNumber( scope, selector, value ) {

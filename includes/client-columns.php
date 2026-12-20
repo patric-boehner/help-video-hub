@@ -336,18 +336,14 @@ function hvh_domain_looks_non_primary( $host ) {
 }
 
 /*
- * Note: routing the row title and "Edit" action to the Manage Client page is
- * already handled in client-page.php (the get_edit_post_link filter there), which
- * also adds the "Edit name" action pointing at the native title editor. We don't
- * duplicate that here, and we deliberately do NOT redirect the native editor, so
- * "Edit name" keeps working.
+ * Note: routing the row title and "Edit" action to the client page is already
+ * handled in client-page.php (the get_edit_post_link filter there), so it isn't
+ * duplicated here.
  */
 
 /**
- * Send the native "Add New" client screen to the custom Add Client page, which
- * collects the name and initial assignments in one step. (Creating a client via
- * the native editor also works — the key is generated on save — but the custom
- * page is the intended entry point.)
+ * Send the native "Add New" client screen to the client page in its add state,
+ * so a client is always created and managed in the same place.
  */
 function hvh_client_redirect_new() {
 	if ( isset( $_GET['post_type'] ) && 'hvh_client' === $_GET['post_type'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended

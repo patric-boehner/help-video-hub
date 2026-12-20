@@ -34,7 +34,6 @@ require_once HVH_PATH . 'includes/video-reorder.php';
 require_once HVH_PATH . 'includes/client-columns.php';
 require_once HVH_PATH . 'includes/client-attention.php';
 require_once HVH_PATH . 'includes/page-collections.php';
-require_once HVH_PATH . 'includes/page-add-client.php';
 require_once HVH_PATH . 'includes/client-page.php';
 require_once HVH_PATH . 'includes/admin-menu.php';
 require_once HVH_PATH . 'includes/rest.php';
