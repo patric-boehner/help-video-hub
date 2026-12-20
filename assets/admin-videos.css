@@ -1,13 +1,8 @@
 /**
- * Help Videos list table: thumbnail column sizing and the provider badge.
- * Mirrors the badge look used on the client Manage page.
+ * Help Videos list table: thumbnail column sizing and drag-to-reorder mode.
  */
 
 .column-hvh_thumb {
-	width: 90px;
-}
-
-.column-hvh_provider {
 	width: 90px;
 }
 
@@ -24,8 +19,6 @@
 .hvh-col-thumb--placeholder {
 	background: repeating-linear-gradient( 45deg, #f0f0f1, #f0f0f1 6px, var(--hvh-bg-soft) 6px, var(--hvh-bg-soft) 12px );
 }
-
-/* .hvh-badge base styles live in admin-base.css, loaded alongside this file. */
 
 /* Drag-to-reorder mode (toggled by the "Reorder" button in the table nav). */
 

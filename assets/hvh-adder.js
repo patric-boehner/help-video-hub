@@ -1,6 +1,6 @@
 /**
  * Shared "search + chips" adder used by two hub admin screens: the client Manage
- * page's "Add from library" picker and the video editor's "Assigned Clients" box.
+ * page's "Add from library" picker and the video editor's "Just for these clients" box.
  *
  * Both screens render the same markup (a datalist-backed search field enhanced
  * into chips, each carrying a hidden field that submits the selection). The only

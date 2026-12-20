@@ -1,5 +1,5 @@
 /**
- * Assigned Clients meta box — enhance the "add a client" picker into a search +
+ * "Just for these clients" meta box — enhance the "add a client" picker into a search +
  * chips control, sharing the adder used by the client screen (assets/hvh-adder.js).
  *
  * Scope: this only handles ADDING clients. The already-assigned clients render

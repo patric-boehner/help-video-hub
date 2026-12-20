@@ -24,7 +24,7 @@ function hvh_add_meta_boxes() {
 
 	add_meta_box(
 		'hvh_video_clients',
-		__( 'Assigned Clients', 'help-video-hub' ),
+		__( 'Just for these clients', 'help-video-hub' ),
 		'hvh_render_video_clients_meta_box',
 		'hvh_video',
 		'normal',
@@ -34,11 +34,16 @@ function hvh_add_meta_boxes() {
 	// The client's key, collections, and extras live on the dedicated Manage
 	// page (includes/client-page.php) — the native client editor keeps only its
 	// name field, so there is a single source of truth for assignment.
+
+	// Order is set by dragging in the All Videos list (video-reorder.php). The
+	// page-attributes support stays, since that is where menu_order lives, but
+	// a typed number here would fight the drag order, so hide its box.
+	remove_meta_box( 'pageparentdiv', 'hvh_video', 'side' );
 }
 add_action( 'add_meta_boxes', 'hvh_add_meta_boxes' );
 
 /**
- * Enqueue the Assigned Clients picker's assets, only on the video editor.
+ * Enqueue the "Just for these clients" picker's assets, only on the video editor.
  *
  * @param string $hook Current admin page hook.
  */
@@ -69,63 +74,27 @@ function hvh_video_clients_assets( $hook ) {
 add_action( 'admin_enqueue_scripts', 'hvh_video_clients_assets' );
 
 /**
- * Render the video details fields: provider, embed URL, description.
+ * Render the video details fields: the URL (its provider is detected from the
+ * link, so there's nothing to choose) with a preview once resolved, and the
+ * description.
  *
  * @param WP_Post $post Current video post.
  */
 function hvh_render_video_meta_box( $post ) {
 	wp_nonce_field( 'hvh_save_video', 'hvh_video_nonce' );
 
-	$provider    = get_post_meta( $post->ID, 'hvh_provider', true );
 	$embed_url   = get_post_meta( $post->ID, 'hvh_embed_url', true );
 	$description = get_post_meta( $post->ID, 'hvh_description', true );
-
-	$thumb    = (string) get_post_meta( $post->ID, 'hvh_oembed_thumbnail', true );
-	$duration = (int) get_post_meta( $post->ID, 'hvh_oembed_duration', true );
-
-	// Default the field so it is never empty.
-	if ( empty( $provider ) ) {
-		$provider = 'loom';
-	}
 	?>
 	<table class="form-table" role="presentation">
-		<tr>
-			<th scope="row">
-				<label for="hvh_provider"><?php esc_html_e( 'Provider', 'help-video-hub' ); ?></label>
-			</th>
-			<td>
-				<select name="hvh_provider" id="hvh_provider">
-					<?php foreach ( hvh_supported_providers() as $hvh_slug => $hvh_label ) : ?>
-						<option value="<?php echo esc_attr( $hvh_slug ); ?>" <?php selected( $provider, $hvh_slug ); ?>><?php echo esc_html( $hvh_label ); ?></option>
-					<?php endforeach; ?>
-				</select>
-			</td>
-		</tr>
 		<tr>
 			<th scope="row">
 				<label for="hvh_embed_url"><?php esc_html_e( 'Video URL', 'help-video-hub' ); ?></label>
 			</th>
 			<td>
 				<input type="url" class="large-text code" name="hvh_embed_url" id="hvh_embed_url" value="<?php echo esc_url( $embed_url ); ?>" placeholder="https://www.loom.com/share/… or https://youtu.be/…" aria-describedby="hvh_embed_url_hint" />
-				<p class="description" id="hvh_embed_url_hint"><?php esc_html_e( 'Paste a Loom, YouTube, Vimeo, Bunny Stream, or WordPress.tv link. On save the hub resolves it to a clean embed and thumbnail — YouTube embeds use the cookieless youtube-nocookie.com host. (Bunny Stream embeds directly and won’t fetch a thumbnail.) A direct embed URL also works.', 'help-video-hub' ); ?></p>
-				<?php if ( '' !== $thumb ) : ?>
-					<p class="hvh-embed-preview">
-						<img class="hvh-embed-preview__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="" width="160" />
-						<span class="description hvh-embed-preview__meta">
-							<?php
-							if ( $duration > 0 ) {
-								printf(
-									/* translators: %s: video length, e.g. "3:20". */
-									esc_html__( 'Resolved · %s', 'help-video-hub' ),
-									esc_html( human_readable_duration( gmdate( 'H:i:s', $duration ) ) )
-								);
-							} else {
-								esc_html_e( 'Resolved', 'help-video-hub' );
-							}
-							?>
-						</span>
-					</p>
-				<?php endif; ?>
+				<p class="description" id="hvh_embed_url_hint"><?php esc_html_e( 'Paste a Loom, YouTube, Vimeo, Bunny Stream or WordPress.tv link. Leave the title blank to use the video’s own.', 'help-video-hub' ); ?></p>
+				<?php hvh_render_video_preview( $post->ID ); ?>
 			</td>
 		</tr>
 		<tr>
@@ -137,6 +106,35 @@ function hvh_render_video_meta_box( $post ) {
 			</td>
 		</tr>
 	</table>
+	<?php
+}
+
+/**
+ * What the saved link resolved to: its thumbnail (when the host gives one),
+ * provider and length, e.g. "YouTube · 3 minutes, 20 seconds". Nothing until a
+ * supported link is saved.
+ *
+ * @param int $post_id Video post ID.
+ */
+function hvh_render_video_preview( $post_id ) {
+	$label = hvh_provider_label( (string) get_post_meta( $post_id, 'hvh_provider', true ) );
+	if ( '' === $label || '' === (string) get_post_meta( $post_id, 'hvh_embed_url', true ) ) {
+		return;
+	}
+
+	$thumb    = (string) get_post_meta( $post_id, 'hvh_oembed_thumbnail', true );
+	$duration = (int) get_post_meta( $post_id, 'hvh_oembed_duration', true );
+	$meta     = $duration > 0
+		/* translators: 1: provider name, 2: video length, e.g. "3 minutes, 20 seconds". */
+		? sprintf( __( '%1$s · %2$s', 'help-video-hub' ), $label, hvh_spoken_duration( $duration ) )
+		: $label;
+	?>
+	<p class="hvh-embed-preview">
+		<?php if ( '' !== $thumb ) : ?>
+			<img class="hvh-embed-preview__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="" width="160" />
+		<?php endif; ?>
+		<span class="description hvh-embed-preview__meta"><?php echo esc_html( $meta ); ?></span>
+	</p>
 	<?php
 }
 
@@ -160,22 +158,11 @@ function hvh_save_video_meta( $post_id ) {
 	$embed_url = isset( $_POST['hvh_embed_url'] ) ? esc_url_raw( wp_unslash( $_POST['hvh_embed_url'] ) ) : '';
 	update_post_meta( $post_id, 'hvh_embed_url', $embed_url );
 
-	// Provider: the dropdown is only a hint — the URL wins. Auto-correct to the
-	// provider the URL actually belongs to; flag an error when it isn't supported.
-	$selected = isset( $_POST['hvh_provider'] ) ? sanitize_text_field( wp_unslash( $_POST['hvh_provider'] ) ) : 'loom';
-	if ( ! in_array( $selected, array_keys( hvh_supported_providers() ), true ) ) {
-		$selected = 'loom';
-	}
-
+	// The provider is whatever the URL belongs to; an unsupported host is flagged.
 	delete_transient( 'hvh_video_url_error_' . $post_id );
-	$detected = hvh_detect_provider_from_url( $embed_url );
+	$provider = hvh_detect_provider_from_url( $embed_url );
 
-	if ( '' === $embed_url ) {
-		$provider = $selected; // No URL yet — keep the choice.
-	} elseif ( '' !== $detected ) {
-		$provider = $detected; // Auto-correct to match the URL.
-	} else {
-		$provider = $selected; // Unknown host — keep the choice, but flag it.
+	if ( '' !== $embed_url && '' === $provider ) {
 		set_transient(
 			'hvh_video_url_error_' . $post_id,
 			__( 'That video URL isn’t a supported provider (Loom, YouTube, Vimeo, Bunny Stream, or WordPress.tv), so it won’t resolve to an embed. Use one of those.', 'help-video-hub' ),
@@ -322,7 +309,7 @@ function hvh_render_video_clients_meta_box( $post ) {
 		}
 	}
 	?>
-	<p class="description" id="hvh-client-adder-hint"><?php esc_html_e( 'Choose the clients that should get this video directly. Clients already covered by a collection don’t need adding.', 'help-video-hub' ); ?></p>
+	<p class="description" id="hvh-client-adder-hint"><?php esc_html_e( 'Clients that get this video on top of their collections.', 'help-video-hub' ); ?></p>
 
 	<fieldset>
 		<legend class="screen-reader-text"><?php esc_html_e( 'Clients assigned this video', 'help-video-hub' ); ?></legend>

@@ -2,9 +2,9 @@
 /**
  * Admin list-table columns for Help Videos.
  *
- * Adds an "Assigned Clients" column so an editor can see, at a glance, which
- * clients receive each video — whether assigned directly (Extra Videos) or
- * pulled in via a subscribed Collection.
+ * Adds a "Clients" column so an editor can see, at a glance, which clients
+ * receive each video — whether added just for them or pulled in via a
+ * subscribed Collection.
  *
  * @package HelpVideoHub
  */
@@ -14,39 +14,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Shape the video list table: a thumbnail before the title, then Assigned
- * Clients, the Collection column (free from the taxonomy's show_admin_column),
- * and Provider right after it.
+ * Shape the video list table: a thumbnail before the title, then Clients and
+ * the Collection column (free from the taxonomy's show_admin_column). Core's
+ * Date column becomes a plain "Date added" (drafts still say so after the
+ * title, so the status and time add nothing).
  *
  * @param array<string,string> $columns Existing columns.
  * @return array<string,string>
  */
 function hvh_video_admin_columns( $columns ) {
-	$new            = array();
-	$provider_added = false;
+	$new = array();
 	foreach ( $columns as $key => $label ) {
 		if ( 'title' === $key ) {
 			$new['hvh_thumb'] = __( 'Thumbnail', 'help-video-hub' );
 		}
+		if ( 'date' === $key ) {
+			$new['hvh_dateadded'] = __( 'Date added', 'help-video-hub' );
+			continue;
+		}
 		$new[ $key ] = $label;
 		if ( 'title' === $key ) {
-			$new['hvh_clients'] = __( 'Assigned Clients', 'help-video-hub' );
+			// Everyone who receives it, directly or through a collection.
+			$new['hvh_clients'] = __( 'Clients', 'help-video-hub' );
 		}
-		// Provider reads best right after the Collection taxonomy column.
-		if ( 'taxonomy-hvh_collection' === $key ) {
-			$new['hvh_provider'] = __( 'Provider', 'help-video-hub' );
-			$provider_added      = true;
-		}
-	}
-	if ( ! $provider_added ) {
-		$new['hvh_provider'] = __( 'Provider', 'help-video-hub' );
 	}
 	return $new;
 }
 add_filter( 'manage_hvh_video_posts_columns', 'hvh_video_admin_columns' );
 
 /**
- * Enqueue the small stylesheet that sizes the thumbnail column and badges,
+ * Keep Date added sortable, using core's own date ordering.
+ *
+ * @param array<string,string> $columns Sortable columns.
+ * @return array<string,string>
+ */
+function hvh_video_sortable_columns( $columns ) {
+	$columns['hvh_dateadded'] = 'date';
+	return $columns;
+}
+add_filter( 'manage_edit-hvh_video_sortable_columns', 'hvh_video_sortable_columns' );
+
+/**
+ * Enqueue the small stylesheet for the thumbnail column and reorder mode,
  * only on the Help Videos list screen.
  *
  * @param string $hook Current admin page hook.
@@ -75,8 +84,8 @@ function hvh_video_admin_column_content( $column, $post_id ) {
 		case 'hvh_thumb':
 			hvh_video_column_thumb( $post_id );
 			return;
-		case 'hvh_provider':
-			hvh_video_column_provider( $post_id );
+		case 'hvh_dateadded':
+			echo esc_html( get_the_date( '', $post_id ) );
 			return;
 		case 'hvh_clients':
 			break;
@@ -127,21 +136,7 @@ function hvh_video_column_thumb( $post_id ) {
 }
 
 /**
- * Provider cell: a short badge (e.g. "Loom").
- *
- * @param int $post_id Video post ID.
- */
-function hvh_video_column_provider( $post_id ) {
-	$label = hvh_provider_label( (string) get_post_meta( $post_id, 'hvh_provider', true ) );
-	if ( '' === $label ) {
-		echo '<span aria-hidden="true">&mdash;</span>';
-		return;
-	}
-	echo '<span class="hvh-badge">' . esc_html( $label ) . '</span>';
-}
-
-/**
- * Add "Collection" and "Provider" dropdowns to the Help Videos list-table toolbar.
+ * Add a "Collection" dropdown to the Help Videos list-table toolbar.
  *
  * @param string $post_type Current list-table post type.
  */
@@ -176,68 +171,12 @@ function hvh_video_collection_filter( $post_type ) {
 		echo '</select>';
 	}
 
-	$providers = hvh_video_providers_present();
-	if ( ! empty( $providers ) ) {
-		$selected = isset( $_GET['hvh_provider'] ) ? sanitize_text_field( wp_unslash( $_GET['hvh_provider'] ) ) : '';
-
-		echo '<label class="screen-reader-text" for="hvh_provider">' . esc_html__( 'Filter by provider', 'help-video-hub' ) . '</label>';
-		echo '<select name="hvh_provider" id="hvh_provider">';
-		echo '<option value="">' . esc_html__( 'All providers', 'help-video-hub' ) . '</option>';
-		foreach ( $providers as $slug => $label ) {
-			printf(
-				'<option value="%1$s" %2$s>%3$s</option>',
-				esc_attr( $slug ),
-				selected( $selected, $slug, false ),
-				esc_html( $label )
-			);
-		}
-		echo '</select>';
-	}
 	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 }
 add_action( 'restrict_manage_posts', 'hvh_video_collection_filter' );
 
 /**
- * The distinct providers actually present in the library, slug => label.
- *
- * @return array<string,string>
- */
-function hvh_video_providers_present() {
-	global $wpdb;
-
-	// One DISTINCT query for the provider slugs actually stored on live videos,
-	// rather than a get_post_meta() per video on every list-table render (N+1).
-	$slugs = $wpdb->get_col(
-		$wpdb->prepare(
-			"SELECT DISTINCT pm.meta_value
-			FROM {$wpdb->postmeta} pm
-			INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-			WHERE pm.meta_key = %s
-			AND pm.meta_value <> ''
-			AND p.post_type = %s
-			AND p.post_status NOT IN ( 'trash', 'auto-draft' )",
-			'hvh_provider',
-			'hvh_video'
-		)
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- lightweight distinct read for a filter dropdown.
-
-	$supported = hvh_supported_providers();
-
-	$providers = array();
-	foreach ( $slugs as $slug ) {
-		$slug = (string) $slug;
-		// Keep only recognised providers; label via the single source of truth.
-		if ( isset( $supported[ $slug ] ) ) {
-			$providers[ $slug ] = hvh_provider_label( $slug );
-		}
-	}
-	asort( $providers );
-
-	return $providers;
-}
-
-/**
- * Apply the collection and provider filters to the Help Videos list query.
+ * Apply the collection filter to the Help Videos list query.
  *
  * @param WP_Query $query The list-table query.
  */
@@ -249,7 +188,7 @@ function hvh_video_apply_collection_filter( $query ) {
 		return;
 	}
 	// A selected client fully scopes the list to its custom videos (see
-	// hvh_video_apply_client_filter); don't also narrow by collection/provider.
+	// hvh_video_apply_client_filter); don't also narrow by collection.
 	if ( ! empty( $_GET['hvh_client'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		return;
 	}
@@ -269,18 +208,6 @@ function hvh_video_apply_collection_filter( $query ) {
 		);
 	}
 
-	$provider = isset( $_GET['hvh_provider'] ) ? sanitize_text_field( wp_unslash( $_GET['hvh_provider'] ) ) : '';
-	if ( '' !== $provider ) {
-		$query->set(
-			'meta_query',
-			array(
-				array(
-					'key'   => 'hvh_provider',
-					'value' => $provider,
-				),
-			)
-		);
-	}
 	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 }
 add_action( 'pre_get_posts', 'hvh_video_apply_collection_filter' );

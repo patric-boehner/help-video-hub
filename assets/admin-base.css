@@ -25,32 +25,10 @@
 	--hvh-error: #d63638;
 }
 
-/* Provider / collection badge — used on the list tables and the client page. */
-.hvh-badge {
-	display: inline-block;
-	padding: 2px 7px;
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.3px;
-	line-height: 1.6;
-	color: var(--hvh-primary);
-	background: var(--hvh-bg-soft);
-	border: 1px solid var(--hvh-border-soft);
-	border-radius: 3px;
-	text-transform: uppercase;
-}
-
-/* Soft variant: a plain label rather than an uppercase tag (e.g. collections). */
-.hvh-badge--soft {
-	color: var(--hvh-text-soft);
-	text-transform: none;
-	letter-spacing: 0;
-	font-weight: 500;
-}
-
 /* Resolved-embed preview under the Video URL field on the video editor. */
-.hvh-embed-preview {
-	margin-top: 8px;
+/* Scoped to .form-table to outrank core's ".form-table td p { margin-top: 4px }". */
+.form-table .hvh-embed-preview {
+	margin-top: var(--hvh-gap);
 }
 
 .hvh-embed-preview__thumb {
@@ -64,8 +42,8 @@
 	margin-left: 8px;
 }
 
-/* Search-and-chips picker — shared by the client screen's "Additional videos"
-   adder and the video screen's "Assigned Clients" box. */
+/* Search-and-chips picker — shared by the client screen's "Add from library"
+   adder and the video screen's "Just for these clients" box. */
 .hvh-adder {
 	display: flex;
 	flex-wrap: wrap;
@@ -109,7 +87,7 @@
 	padding: 0 2px;
 }
 
-/* Assigned-clients checkbox list on the video editor's Assigned Clients box. */
+/* Checkbox list in the video editor's "Just for these clients" box. */
 .hvh-assigned-clients {
 	list-style: none;
 	margin: 0 0 4px;
@@ -120,7 +98,7 @@
 	margin-bottom: 4px;
 }
 
-/* The Assigned Clients picker sits in a narrow meta box, so stack it (rather
+/* The "Just for these clients" picker sits in a narrow meta box, so stack it (rather
    than the shared flex row) and let the search field fill the box — its default
    25em width would otherwise overflow. */
 .hvh-adder[data-hvh-client-adder] {
